@@ -55,6 +55,13 @@
     <div style="margin-top: 2.0rem;">
         <a href="./twstock.html">TwStock API 測試</a>
     </div>
+    <div style="margin-top: 2.0rem;">
+        <a href="./stockq.html">StockQ API 測試</a>
+    </div>
+
+    <div style="margin-top: 2.0rem;">
+        <a href="./allstock.html">AllStock API 測試</a>
+    </div>
 
     <script>
         document.getElementById('fetchBtn').addEventListener('click', async () => {
@@ -69,7 +76,7 @@
                 resultDiv.innerHTML = `
                     🌐 <strong>你的 IP 位址：</strong> ${data.ip}<br><br>
                     ⏰ <strong>伺服器時間：</strong> ${data.time}<br>
-                       <strong>伺服器版本:</strong> ${data.serverVersion}
+                    🌐 <strong>伺服器版本：</strong> ${data.serverVersion}
                 `;
             } catch (error) {
                 resultDiv.innerHTML = '❌ 取得資料失敗，請稍後再試。';
