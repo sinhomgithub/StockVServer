@@ -30,20 +30,43 @@ const twstockHelper = {
             var buyPrice = msg.b;       // 揭示買價: Ex: "1480.0000_1475.0000_1470.0000_1465.0000_1460.0000_"
             var buyValue = msg.g;       // 揭示買價: Ex: "739_931_1180_977_1467_"
 
+            // Check 是否有股票代碼 Ex: "2330"
             if (typeof (msg.c) == "undefined" || msg.c == "")
                 continue;
 
             //console.log("msg=" + JSON.stringify(msg));
 
+
+
             // 計算目前價格
             if (typeof (currentPrice) == "undefined" || currentPrice == "-") {
-                // 如果沒有目前價格，則從 BUY 取出價格
-                if (typeof (msg.b) != "undefined") {
+                
+                // 如果從 z (盤中價格) 取不到價格, 則從 BUY 取出價格
+                if (typeof (msg.b) != "undefined") {                    
                     var v = msg.b.split("_")[0];        // 取出第一個 BUY 價格
+                    
+                    // 如果是漲停第一個 B 會是 '0.0000'，所以取第二個 B 的值
+                    if(v == '0.0000'){
+                       v = msg.b.split('_')[1]; // 取出第二個 BUY 價格
+                    }
+
                     currentPrice = v;
                 }
 
-                // 如果連 BUY 也沒有，則從昨天收盤價取出
+                // 如果連漲停價都沒有，可能就是跌停價，則從 a 取出價格
+                if(currentPrice == "" || currentPrice == "-") {
+                    if( typeof(msg.a) != "undefined") {
+                        var v = msg.a.split("_")[0];        // 取出第一個 A 價格
+
+                        if(v == '0.0000') {
+                            v = msg.a.split('_')[1];    // 如果跌停，則第一個 A 可能是 0.0000，所以取得第二個 A 的值
+                        }
+
+                        currentPrice = v;
+                    }
+                }
+
+                // 如果沒有漲停價，也沒有跌停價，則從以昨天收盤價當作目前價格
                 if ((typeof (currentPrice) == "undefined" || currentPrice == "-") && typeof (msg.y) != "undefined") {
                     currentPrice = msg.y;
                 }
