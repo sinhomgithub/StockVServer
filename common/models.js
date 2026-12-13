@@ -7,8 +7,20 @@
 export const StockType = {
   TwStock: 'TwStock',
   StockQ: 'StockQ',
-  YahooStock: 'YahooStock'
+  YahooStock: 'YahooStock',
+  YahooFinance: 'YahooFinance'
 };
+
+/**
+ * Crawler 的快取狀態, Request 代表需要被更新, Query 代表已經發出請求, Completed 代表抓取完畢
+ * @readonly
+ * @enum {string}
+ */
+export const DataStatus = {
+  Request: 'Request',
+  Query: 'Query',
+  Completed: 'Completed'
+}
 
 
 /**

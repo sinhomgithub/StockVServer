@@ -1,6 +1,32 @@
 
 const twstockHelper = {
 
+
+    requestStockList(stockIdList) {
+        if(stockIdList.length <= 0)
+            return [];
+
+        // stockIdList :
+        // ["tse_0050.tw", "tse_t00.tw", "tse_2330.tw"]
+
+        const exChParam = stockIdList.map(code => `tse_${code}.tw`).join('|');
+        const twseUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${exChParam}&json=1&delay=0`;
+
+        // 隨機更換 UserAgent
+        var userAgentList = [
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:160.0) Gecko/20100101 Firefox/160.0",      
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0"      
+        ];
+        var userAgentIndex = Math.floor(Math.random() * (userAgentList.length+1));
+        var userAgent = userAgentList[userAgentIndex];      
+
+
+
+    },
+
+
+
     parseResultData(jsonText) {
 
         var stockData = {};

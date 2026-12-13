@@ -7,8 +7,9 @@ import appHelper from './common/appHelper.js';
 import twstockHelper from './common/twstockHelper.js';
 import stockqHelper from './common/stockqHelper.js';
 
-import { isUint16Array } from 'util/types';
+import { YahooFinanceClient } from './common/YahooFinanceClient.js';
 
+import { StockCrawler } from './common/StockCrawler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,7 +58,7 @@ app.get('/api/info', (req, res) => {
     res.json({
         ip: clientIp,
         time: serverTime,
-        serverVersion: '0.0.3'
+        serverVersion: '0.1.0'
     });
 });
 
@@ -291,6 +292,226 @@ app.post('/api/stockq', async (req, res) => {
     }
 });
 
+
+let yahoofinanceLastFetchTime = 0;
+let yahoofinanceIsRunning = false;
+
+
+// --- 處理 YahooFinance 的 POST 請求 (接收 JSON) ---
+app.post('/api/yahoofinance', async (req, res) => {
+    // 透過 req.body 取得前端傳來的 JSON 資料
+    const requestData = req.body;
+    
+    // 取得資料
+    // {
+    //     "stockIdList":["2330.TW", "AAPL", "NVDA", "TSM"]
+    // }
+
+    let client = new YahooFinanceClient();
+
+    
+    try {
+        // 1. 從 req.body 取得股票清單 (例如: { stockIdList: ["2330.TW"] })
+        const stockIdList = req.body.stockIdList || req.body;
+
+        if (!Array.isArray(stockIdList) || stockIdList.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: '請提供正確的股票代號陣列，例如: ["2330.TW", "AAPL", "NVDA", "TSM"]'
+            });
+        }
+
+        // 等待前面的任務釋放執行權, 或者超過 15 秒 (確保同時間只有一個主程序在跑）
+        do {            
+            var dt = Date.now() - yahoofinanceLastFetchTime;            
+                        
+            // 超過 15 秒，則放棄等待，直接執行 (避免某次 Request 卡死)
+            if(dt > 15*1000) {
+                break;
+            }                    
+
+            // 小於 2 秒，必須等待，不管是否為 Running
+            if(dt < 2000) {
+                await sleep(500); // 每 0.5 秒檢查一次是否輪到自己
+                continue;
+            }
+
+            // 大於 2 秒，才能檢查
+            if(yahoofinanceIsRunning == false) {
+                break;
+            }
+            
+            await sleep(500); // 每 0.5 秒檢查一次是否輪到自己
+        } while(true);
+
+        yahoofinanceIsRunning = true;               // 標記為執行中...            
+        yahoofinanceLastFetchTime = Date.now();     // 更新最後抓取時間
+
+
+        let quotes = await client.getQuotesBatch(stockIdList);
+
+        let resultList = [];
+        for(let i = 0 ; i < quotes.length ; i++) {
+            let quote = quotes[i];
+            let stockId = quote.symbol;
+            let stockName = quote.longName;
+            let currentPrice = quote.lastPrice;
+            let previousClosePrice = quote.prevClose;
+
+            resultList.push({
+                stockType: "YahooFinance",
+                stockId: stockId,
+                stockName: stockName,
+                currentPrice: currentPrice,
+                previousClosePrice: previousClosePrice,
+                lastTime: new Date()
+            });
+        }    
+         
+        // 顯示呼叫結果        
+        appHelper.consoleLog("取得 YahooFinance API 結果完成 : ", stockIdList);
+        
+        // 把結果回傳給 Client 端
+        res.json({
+            success: true,
+            message: '',
+            data: resultList
+        });
+
+    } catch (error) {
+        appHelper.consoleError('YahooFinance 抓取商品行情失敗：', error);
+        res.status(500).json({
+            success: false,
+            message: '伺服器內部錯誤',
+            data: error.message
+        });
+    } finally {
+        yahoofinanceIsRunning = false;  // 釋放同步鎖
+    }
+});
+
+let stockcrwaler = new StockCrawler();
+
+// --- 處理 AllStock 的  POST 請求 (requestStockList) ---
+app.post('/api/allstock/requestStockList', async (req, res) => {
+    // 透過 req.body 取得前端傳來的 JSON 資料
+    const requestData = req.body;
+
+    let requestList = requestData.requestList;
+
+    // 取得資料
+    // {
+    //     "requestList":[
+    //      {stockType: StockType.TwStock, stockId:"tse_t00.tw"},
+    //      {stockType: StockType.TwStock, stockId:"tse_0050.tw"},
+    //      {stockType: StockType.StockQ, stockId:"黃金"},
+    //      {stockType: StockType.StockQ, stockId:"https://www.stockq.org/forex/USDTWD.php"},
+    //      {stockType: StockType.YahooFinance, stockId:"NVDA"},
+    //      {stockType: StockType.YahooStock, stockId: "https://tw.stock.yahoo.com/future/WTX%26"},
+    //   ]
+    // }
+    
+    try {
+                       
+
+        if (!Array.isArray(requestList) || requestList.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: '請提供正確的商品代號陣列，例如: { requestList:[{stockType: StockType.TwStock, stockId:"tse_t00.tw"}] }'
+            });
+        }
+      
+        var dt = Date.now() - stockqLastFetchTime;
+
+        let resultList = stockcrwaler.requestStockList(requestList);    // 呼叫 requestStockList() 啟動抓取工作
+
+        let str = '';
+        for(let i = 0; i < resultList.length; i++) {
+            let res = resultList[i];
+            if(i > 0)
+                str += ',';
+            str += `[${res.stockType},${res.stockId}]`;
+        }
+        
+        appHelper.consoleLog("取得 AllStock/requestStockList API 結果完成 : " + str);
+                
+        // 5. 把結果回傳給 Client 端
+        res.json({
+            success: true,
+            message: '',
+            data: resultList
+        });
+
+    } catch (error) {
+        appHelper.consoleError('抓取 AllStock/requestStockList 商品行情失敗：', error);
+        res.status(500).json({
+            success: false,
+            message: '伺服器內部錯誤',
+            data: error.message
+        });
+    }
+});
+
+
+// --- 處理 AllStock 的  POST 請求 (getCacheList) ---
+app.post('/api/allstock/getCacheList', async (req, res) => {
+    // 透過 req.body 取得前端傳來的 JSON 資料
+    const requestData = req.body;
+
+    let requestList = requestData.requestList;
+
+    // 取得資料
+    // {
+    //     "requestList":[
+    //      {stockType: StockType.TwStock, stockId:"tse_t00.tw"},
+    //      {stockType: StockType.TwStock, stockId:"tse_0050.tw"},
+    //      {stockType: StockType.StockQ, stockId:"黃金"},
+    //      {stockType: StockType.StockQ, stockId:"https://www.stockq.org/forex/USDTWD.php"},
+    //      {stockType: StockType.YahooFinance, stockId:"NVDA"},
+    //      {stockType: StockType.YahooStock, stockId: "https://tw.stock.yahoo.com/future/WTX%26"},
+    //   ]
+    // }
+    
+    try {
+                       
+
+        if (!Array.isArray(requestList) || requestList.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: '請提供正確的商品代號陣列，例如: { requestList:[{stockType: StockType.TwStock, stockId:"tse_t00.tw"}] }'
+            });
+        }
+      
+        var dt = Date.now() - stockqLastFetchTime;
+
+        let resultList = stockcrwaler.getCacheList(requestList);    // 呼叫 getCacheList() 啟動抓取工作
+
+        let str = '';
+        for(let i = 0; i < resultList.length; i++) {
+            let res = resultList[i];
+            if(i > 0)
+                str += ',';
+            str += `[${res.stockType},${res.stockId}]`;
+        }
+        
+        appHelper.consoleLog("取得 AllStock/getCacheList API 結果完成 : " + str);
+                
+        // 5. 把結果回傳給 Client 端
+        res.json({
+            success: true,
+            message: '',
+            data: resultList
+        });
+
+    } catch (error) {
+        appHelper.consoleError('抓取 AllStock/getCacheList 商品行情失敗：', error);
+        res.status(500).json({
+            success: false,
+            message: '伺服器內部錯誤',
+            data: error.message
+        });
+    }
+});
 
 
 

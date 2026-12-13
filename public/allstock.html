@@ -6,8 +6,7 @@
     <title>AllStock API 測試工具</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
-            max-width: 600px;
+            font-family: Arial, sans-serif;            
             margin: 30px auto;
             padding: 20px;
         }
@@ -45,55 +44,98 @@
 </head>
 <body>
 
-    <h2>AllStock API 測試工具</h2>
-
-    <div class="form-group">
-        <label for="twstockApiUrl">TwStock API 網址 (URL):</label>
-        <input type="text" id="twstockApiUrl" value="/api/twstock" placeholder="TwStock WebAPI">
+    <div style="text-align: center;">
+        <h2>AllStock API 測試工具</h2>
     </div>
-    <div class="form-group">
-        <label for="stockqApiUrl">StockQ API 網址 (URL):</label>
-        <input type="text" id="stockqApiUrl" value="/api/stockq" placeholder="StockQ WebAPI">
-    </div>
+    <table align="center" style="width: 80%;" >
+        <tr>
+            <td>
+                <!-- /api/allstock/requestStockList -->
+                <div class="form-group">
+                    <label for="requestStockListApiUrl">TwStock API 網址 (URL):</label>
+                    <input type="text" id="requestStockListApiUrl" value="/api/allstock/requestStockList" placeholder="Stock WebAPI">
+                </div>
+                
 
-    <div class="form-group">
-        <label for="requestJson">準備要發送的 JSON 資料 (Request):</label>
-<textarea id="requestJson">
+                <div class="form-group">                                                                
+                    <label for="requestStockListRequestJson">準備要發送的 JSON 資料 (Request):</label>
+                <textarea id="requestStockListRequestJson">
 {
-    "twStock" : {
-        "stockIdList":["t00","2330","0050"]
-    },
-    "stockq" : {
-        "stockIdList":["台指期","黃金","美元/台幣","道瓊工業"]
-    }
+    "requestList" : [
+        {"stockType": "TwStock", "stockId":"tse_t00.tw"},
+        {"stockType": "TwStock", "stockId":"tse_0050.tw"},
+        {"stockType": "StockQ", "stockId":"黃金"},
+        {"stockType": "StockQ", "stockId":"https://www.stockq.org/forex/USDTWD.php"},
+        {"stockType": "YahooFinance", "stockId":"NVDA"},        
+        {"stockType": "YahooFinance", "stockId":"AAPL"},
+        {"stockType": "YahooStock", "stockId": "https://tw.stock.yahoo.com/future/WTX%26"},
+        {"stockType": "YahooStock", "stockId": "https://tw.stock.yahoo.com/quote/BTC-USD"}
+    ]
 }
-</textarea>
-    </div>
+                </textarea>
+                </div>
 
-    <button id="sendBtn">發送 POST 請求</button>
+                <button id="requestStockListSendBtn" onclick="requstStockList_Click();">發送 POST 請求</button>
 
-    <div class="form-group" style="margin-top: 20px;">
-        <label for="responseResult">回應結果 (Response):</label>
-        <textarea id="responseResult" placeholder="等待回應..." readonly  style="height: 20.0rem;"></textarea>
-    </div>
+                <div class="form-group" style="margin-top: 20px;">
+                    <label for="requestStockListResponseResult">回應結果 (Response):</label>
+                    <textarea id="requestStockListResponseResult" placeholder="等待回應..." readonly  style="height: 20.0rem;"></textarea>
+                </div>
+                
+            </td>
+            
+            <td>
+                <!-- /api/allstock/getCacheList -->
+                <div class="form-group">
+                    <label for="getCacheListApiUrl">TwStock API 網址 (URL):</label>
+                    <input type="text" id="getCacheListApiUrl" value="/api/allstock/getCacheList" placeholder="getCacheList Stock WebAPI">
+                </div>
+                
+
+                <div class="form-group">
+                    <label for="getCacheListRequestJson">準備要發送的 JSON 資料 (Request):</label>
+                <textarea id="getCacheListRequestJson">
+{
+    "requestList" : [
+        {"stockType": "TwStock", "stockId":"tse_t00.tw"},
+        {"stockType": "TwStock", "stockId":"tse_0050.tw"},
+        {"stockType": "StockQ", "stockId":"黃金"},
+        {"stockType": "StockQ", "stockId":"https://www.stockq.org/forex/USDTWD.php"},
+        {"stockType": "YahooFinance", "stockId":"NVDA"},        
+        {"stockType": "YahooFinance", "stockId":"AAPL"},
+        {"stockType": "YahooStock", "stockId": "https://tw.stock.yahoo.com/future/WTX%26"},
+        {"stockType": "YahooStock", "stockId": "https://tw.stock.yahoo.com/quote/BTC-USD"}
+    ]
+}
+                </textarea>
+                </div>
+
+                <button id="getCacheListSendBtn" onclick="getCacheLis_Click()">發送 POST 請求</button>
+
+                <div class="form-group" style="margin-top: 20px;">
+                    <label for="getCacheListResponseResult">回應結果 (Response):</label>
+                    <textarea id="getCacheListResponseResult" placeholder="等待回應..." readonly  style="height: 20.0rem;"></textarea>
+                </div>
+                
+            </td>
+        </tr>
+    </table>
+    
 
     <script>        
-        document.getElementById('sendBtn').addEventListener('click', async () => {
-            const twstockUrl = document.getElementById('twstockApiUrl').value.trim();
-            const stockqUrl = document.getElementById('stockqApiUrl').value.trim();
-            const jsonInput = document.getElementById('requestJson').value.trim();
-            const resultArea = document.getElementById('responseResult');
 
-            if (!twstockUrl) {
-                alert('請輸入 TwStock API 網址');
+
+        async function requstStockList_Click() 
+        {                                        
+            const apiUrl = document.getElementById('requestStockListApiUrl').value.trim();            
+            const jsonInput = document.getElementById('requestStockListRequestJson').value.trim();
+            const resultArea = document.getElementById('requestStockListResponseResult');
+
+            if (!apiUrl) {
+                alert('請輸入 RequestStockList Stock API 網址');
                 return;
             }
-
-            if (!stockqUrl) {
-                alert('請輸入 StockQ API 網址');
-                return;
-            }
-
+            
             // 檢查輸入的是否為合法的 JSON
             let parsedData;
             try {
@@ -107,21 +149,18 @@
                 return;
             }
 
-            var twstockJo = parsedData.twStock;
-            var stockqJo = parsedData.stockq;            
-
-            
+            var requestJo = parsedData;            
             
             //========== 呼叫 TwStockAPI ==========
             resultArea.value = 'TwStock 請求發送中...';
-            var twstockResultJo = {};
+            var resultJo = {};
             try {
-                const response = await fetch(twstockUrl, {
+                const response = await fetch(apiUrl, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify(twstockJo)
+                    body: JSON.stringify(requestJo)
                 });
 
                 // 嘗試將回應解析為 JSON，若不是 JSON 則讀取純文本
@@ -132,7 +171,7 @@
                     const jsonResult = await response.json();
                     resultText = JSON.stringify(jsonResult, null, 2); // 格式化 JSON 縮排
 
-                    twstockResultJo = jsonResult.data;
+                    resultJo = jsonResult.data;
                 } else {
                     resultText = await response.text();
                 }
@@ -149,85 +188,92 @@
                 return;
             }
 
-            //========== 呼叫 StockQAPI ==========
-            resultArea.value = 'StockQ 請求發送中...';
-            var stockqResultJo = {};
-            try {
-                const response = await fetch(stockqUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(stockqJo)
-                });
 
-                // 嘗試將回應解析為 JSON，若不是 JSON 則讀取純文本
-                const contentType = response.headers.get('content-type');
-                let resultText;
-                
-                if (contentType && contentType.includes('application/json')) {
-                    const jsonResult = await response.json();
-                    resultText = JSON.stringify(jsonResult, null, 2); // 格式化 JSON 縮排
-                    stockqResultJo = jsonResult.data;
-                } else {
-                    resultText = await response.text();
-                }
-
-                if (response.ok) {
-                    resultArea.value = `狀態碼: ${response.status} ${response.statusText}\n\n${resultText}`;
-                } else {
-                    resultArea.value = `伺服器回應錯誤，狀態碼: ${response.status}\n\n${resultText}`;
-                    return;
-                }
-
-            } catch (error) {
-                resultArea.value = '發生網路錯誤或請求失敗：\n' + error.message;
-                return;
-            }
-
-            // 整理 API 的呼叫結果
-            var resultList = [];
-            for(var i = 0 ; i < twstockJo.stockIdList.length; i++) {
-                var stockId = twstockJo.stockIdList[i];
-                var itemJo = twstockResultJo[stockId];
-                var stockType = itemJo.stockType;
-                var stockName = itemJo.stockName;
-                var currentPrice = itemJo.currentPrice;
-                var previousClosePrice = itemJo.previousClosePrice;
-
-                resultList.push({
-                    stockType: stockType,
-                    stockId: stockId,
-                    stockName: stockName,
-                    currentPrice: currentPrice,
-                    previousClosePrice: previousClosePrice
-                });
-            }
-
-            for(var i = 0 ; i < stockqJo.stockIdList.length; i++) {
-                var stockId = stockqJo.stockIdList[i];
-                var itemJo = stockqResultJo[stockId];
-                var stockType = itemJo.stockType;
-                var stockName = itemJo.stockName;
-                var currentPrice = itemJo.currentPrice;
-                var previousClosePrice = itemJo.previousClosePrice;
-
-                resultList.push({
-                    stockType: stockType,
-                    stockId: stockId,
-                    stockName: stockName,
-                    currentPrice: currentPrice,
-                    previousClosePrice: previousClosePrice
-                });
-            }
-
-
-            resultArea.value = JSON.stringify(resultList,null,2);
-            console.log("AllStock Result", resultList);
-           
-
-        });
+            // 顯示 API 的呼叫結果                    
+          
+            resultArea.value = JSON.stringify(resultJo,null,2);
+            console.log("AllStock Result", resultJo);           
+        }
+        
+        
     </script>
+
+    <script>        
+
+
+        async function getCacheLis_Click() 
+        {                                        
+            const apiUrl = document.getElementById('getCacheListApiUrl').value.trim();            
+            const jsonInput = document.getElementById('getCacheListRequestJson').value.trim();
+            const resultArea = document.getElementById('getCacheListResponseResult');
+
+            if (!apiUrl) {
+                alert('請輸入 getCacheList Stock API 網址');
+                return;
+            }
+            
+            // 檢查輸入的是否為合法的 JSON
+            let parsedData;
+            try {
+                if (jsonInput) {
+                    parsedData = JSON.parse(jsonInput);
+                } else {
+                    parsedData = {}; // 如果沒有填寫，預設送空物件
+                }
+            } catch (error) {
+                alert('输入的 JSON 格式有誤，請檢查語法（例如雙引號、逗號等）！\n錯誤訊息：' + error.message);
+                return;
+            }
+
+            var requestJo = parsedData;            
+            
+            //========== 呼叫 TwStockAPI ==========
+            resultArea.value = 'getCacheList 請求發送中...';
+            var resultJo = {};
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestJo)
+                });
+
+                // 嘗試將回應解析為 JSON，若不是 JSON 則讀取純文本
+                const contentType = response.headers.get('content-type');
+                let resultText;
+                
+                if (contentType && contentType.includes('application/json')) {
+                    const jsonResult = await response.json();
+                    resultText = JSON.stringify(jsonResult, null, 2); // 格式化 JSON 縮排
+
+                    resultJo = jsonResult.data;
+                } else {
+                    resultText = await response.text();
+                }
+
+                if (response.ok) {
+                    resultArea.value = `狀態碼: ${response.status} ${response.statusText}\n\n${resultText}`;
+                } else {
+                    resultArea.value = `伺服器回應錯誤，狀態碼: ${response.status}\n\n${resultText}`;
+                    return;
+                }
+
+            } catch (error) {
+                resultArea.value = '發生網路錯誤或請求失敗：\n' + error.message;
+                return;
+            }
+
+
+            // 顯示 API 的呼叫結果                    
+          
+            resultArea.value = JSON.stringify(resultJo,null,2);
+            console.log("AllStock Result", resultJo);           
+        }
+        
+        
+    </script>
+
 
 </body>
 </html>
