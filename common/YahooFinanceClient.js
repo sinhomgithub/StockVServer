@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import appHelper from './appHelper';
+import appHelper from './appHelper.js';
 
 const DEFAULT_HEADERS = {
   'User-Agent':
