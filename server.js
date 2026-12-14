@@ -175,7 +175,7 @@ app.post('/api/twstock', async (req, res) => {
         res.status(500).json({
             success: false,
             message: '伺服器內部錯誤',
-            data: error.message
+            data: error.stack
         });
     } finally {
         isRunning = false;  // 釋放同步鎖
@@ -285,7 +285,7 @@ app.post('/api/stockq', async (req, res) => {
         res.status(500).json({
             success: false,
             message: '伺服器內部錯誤',
-            data: error.message
+            data: error.stack
         });
     } finally {
         isRunning = false;  // 釋放同步鎖
@@ -383,7 +383,7 @@ app.post('/api/yahoofinance', async (req, res) => {
         res.status(500).json({
             success: false,
             message: '伺服器內部錯誤',
-            data: error.message
+            data: error.stack
         });
     } finally {
         yahoofinanceIsRunning = false;  // 釋放同步鎖
@@ -447,7 +447,7 @@ app.post('/api/allstock/requestStockList', async (req, res) => {
         res.status(500).json({
             success: false,
             message: '伺服器內部錯誤',
-            data: error.message
+            data: error.stack
         });
     }
 });
@@ -508,10 +508,71 @@ app.post('/api/allstock/getCacheList', async (req, res) => {
         res.status(500).json({
             success: false,
             message: '伺服器內部錯誤',
-            data: error.message
+            data: error.stack
         });
     }
 });
+
+
+
+
+
+// --- 處理 YahooFinance 的 POST 請求 (接收 JSON) ---
+app.post('/api/query', async (req, res) => {
+    // 透過 req.body 取得前端傳來的 JSON 資料
+    const requestData = req.body;
+    
+    // 取得資料
+    // {
+    //     "url": "https://tw.stock.yahoo.com/quote/0050.TW",
+    //     "method": "GET",
+    //     "headers": {
+    //         "Content-Type": "application/json",
+    //         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+    //      },
+    //     "body": ""
+    // }
+        
+    try {
+
+        let url = requestData.url;
+        let method = requestData.method;
+        let headers = requestData.headers;
+        let body = null;
+        if(requestData.body) {
+            body = requestData.body;
+        }
+
+        const response = await fetch(url, {
+            method: method,
+            headers: headers,
+            body: body
+            });
+
+        const responseText = await response.text();
+         
+        // 顯示呼叫結果        
+        appHelper.consoleLog(`呼叫 ${url} 完成.`, response);
+        
+        // 把結果回傳給 Client 端
+        res.json({
+            success: true,
+            message: '',
+            status: response.status,
+            headers: Object.fromEntries(response.headers.entries()),            
+            data: responseText
+        });
+
+    } catch (error) {
+        appHelper.consoleError('呼叫 url 失敗：' + requestData?.url, error.stack);
+        res.status(500).json({
+            success: false,
+            message: '伺服器內部錯誤',
+            data: error.stack
+        });
+    }
+});
+
 
 
 

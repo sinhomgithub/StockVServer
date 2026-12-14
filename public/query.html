@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebQuery 測試工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            font-family: monospace;
+        }
+        textarea {
+            height: 150px;
+            resize: vertical;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>WebQuery 測試工具</h2>
+
+    <div class="form-group">
+        <label for="apiUrl">API 網址 (URL):</label>
+        <input type="text" id="apiUrl" value="/api/query" placeholder="WebQuery API URL">
+    </div>
+
+    <div class="form-group">
+        <label for="requestJson">要發送的 JSON 資料 (Request):</label>
+<textarea id="requestJson" style="height:15.0rem;;">
+{
+    "url": "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=1d&interval=1d",
+    "method": "GET",
+    "headers": {
+        "Content-Type": "application/json",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+    },
+    "body": ""
+}
+</textarea>
+    </div>
+
+    <button id="sendBtn" onclick="buttonClick()">發送請求</button>
+
+    <div class="form-group" style="margin-top: 20px;">
+        <label for="responseResult">回應結果 (Response):</label>
+        <textarea id="responseResult" placeholder="等待回應..." readonly style="height: 15.0rem;"></textarea>
+        <label for="responseBody">回應結果 (Response Body):</label>
+        <textarea id="responseBody" placeholder="Response Body..." readonly style="height: 20.0rem;"></textarea>
+    </div>
+    
+
+    <script>
+        async function buttonClick() {
+            const url = document.getElementById('apiUrl').value.trim();
+            const jsonInput = document.getElementById('requestJson').value.trim();
+            const resultArea = document.getElementById('responseResult');
+
+
+             if (!url) {
+                alert('請輸入 API 網址');
+                return;
+            }
+
+            // 檢查輸入的是否為合法的 JSON
+            let parsedData;
+            try {
+                if (jsonInput) {
+                    parsedData = JSON.parse(jsonInput);
+                } else {
+                    parsedData = {}; // 如果沒有填寫，預設送空物件
+                }
+            } catch (error) {
+                alert('输入的 JSON 格式有誤，請檢查語法（例如雙引號、逗號等）！\n錯誤訊息：' + error.message);
+                return;
+            }
+
+               resultArea.value = '請求發送中...';
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(parsedData)
+                });
+
+                // 嘗試將回應解析為 JSON，若不是 JSON 則讀取純文本
+                const contentType = response.headers.get('content-type');
+                let resultText;
+                
+                if (contentType && contentType.includes('application/json')) {
+                    const jsonResult = await response.json();
+                    resultText = JSON.stringify(jsonResult, null, 2); // 格式化 JSON 縮排
+
+                    // 解析 Body
+                    try {
+                        var resBody = jsonResult.data;
+                        document.getElementById('responseBody').value = resBody;
+                    } catch(e) {
+                        console.error(e);
+                    }
+
+                } else {
+                    resultText = await response.text();
+                }
+
+                if (response.ok) {
+                    resultArea.value = `狀態碼: ${response.status} ${response.statusText}\n\n${resultText}`;
+                } else {
+                    resultArea.value = `伺服器回應錯誤，狀態碼: ${response.status}\n\n${resultText}`;
+                }
+
+            } catch (error) {
+                resultArea.value = '發生網路錯誤或請求失敗：\n' + error.message;
+            }
+
+        }
+
+    
+        
+    </script>
+
+</body>
+</html>
