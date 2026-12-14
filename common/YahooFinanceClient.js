@@ -8,6 +8,10 @@ const DEFAULT_HEADERS = {
   'Accept-Language': 'en-US,en;q=0.9,zh-TW;q=0.8',
 };
 
+
+/**
+ * 用來抓取 YahooFinance 的 Client 端，可是已經被 Render 擋住，暫時無用武之地
+ */
 export class YahooFinanceClient {
   constructor(options = {}) {
     this.headers = { ...DEFAULT_HEADERS, ...(options.headers || {}) };

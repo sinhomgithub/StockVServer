@@ -352,9 +352,9 @@ export class YahooFinaceCrawler {
   }
 
   
-  // 取得 Cooldown 的 ms (1500 ~ 2000)
+  // 取得 Cooldown 的 ms (2000 ~ 3000)
   _getCD() {
-    let cd = 1500 + Math.floor(Math.random() * 501);
+    let cd = 2000 + Math.floor(Math.random() * 1001);
     return cd;
   }
 
