@@ -49,7 +49,7 @@
     </div>
     <table align="center" style="width: 80%;" >
         <tr>
-            <td>
+            <td valign="top">
                 <!-- /api/allstock/requestStockList -->
                 <div class="form-group">
                     <label for="requestStockListApiUrl">TwStock API 網址 (URL):</label>
@@ -84,7 +84,7 @@
                 
             </td>
             
-            <td>
+            <td valign="top">
                 <!-- /api/allstock/getCacheList -->
                 <div class="form-group">
                     <label for="getCacheListApiUrl">TwStock API 網址 (URL):</label>
@@ -151,8 +151,8 @@
 
             var requestJo = parsedData;            
             
-            //========== 呼叫 TwStockAPI ==========
-            resultArea.value = 'TwStock 請求發送中...';
+            //========== 呼叫 AllStock/requestStockList API ==========
+            resultArea.value = 'AllStock/requestStockList 請求發送中...';
             var resultJo = {};
             try {
                 const response = await fetch(apiUrl, {
@@ -227,8 +227,8 @@
 
             var requestJo = parsedData;            
             
-            //========== 呼叫 TwStockAPI ==========
-            resultArea.value = 'getCacheList 請求發送中...';
+            //========== 呼叫 AllStock/getCacheList API ==========
+            resultArea.value = 'AllStock/getCacheList 請求發送中...';
             var resultJo = {};
             try {
                 const response = await fetch(apiUrl, {

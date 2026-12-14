@@ -168,10 +168,17 @@ export class StockQCrawler {
     this._requestTime = new Date();
 
     // 抓取資料
-    let html = await this._fetchStockQ();
+    let html = '';
+    try {
+      html = await this._fetchStockQ();
+    } catch(ex) {
+        appHelper.consoleError('[StockQCrawler] _checkRunProcess() : call _fetchStockQ() failed ! ' + ex.toString());
+        return;
+    }
+
     if(html == '') {
         this._dataStatus = DataStatus.Completed;        // 改變狀態為已完成            
-        appHelper.consoleError('[StockQCrawler] _checkRunProcess() : call _fetchStockQ() failed !');
+        appHelper.consoleError('[StockQCrawler] _checkRunProcess() : call _fetchStockQ() failed without html !');
         return;
     }
 

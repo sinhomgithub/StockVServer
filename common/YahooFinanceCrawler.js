@@ -195,7 +195,12 @@ export class YahooFinaceCrawler {
         this._reportTime = new Date();       // 設定回報時間
         
         // 抓取 StockId 清單        
-        let quotes = await this._client.getQuotesBatch(stockIdList);
+        let quotes = [];
+        try{
+            quotes = await this._client.getQuotesBatch(stockIdList);
+        } catch(ex) {
+            appHelper.consoleError(`[YahooFinanceCrawler] _runProcess() : call _getQuotesBatch() failed !` + ex.toString(), stockIdList);
+        }
 
         // 將查詢結果寫回到 cache
         for(let i = 0 ; i < stockIdList.length; i++) {

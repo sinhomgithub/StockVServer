@@ -1,4 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
+import appHelper from './appHelper';
 
 const DEFAULT_HEADERS = {
   'User-Agent':
@@ -60,6 +61,9 @@ export class YahooFinanceClient {
           redirect: 'manual',
         });
 
+        // 呼叫完需要 CD 一下
+        await appHelper.sleep(2000);
+
         const cookieHeader = this._extractCookieHeader(cookieRes);
         if (!cookieHeader) {
           throw new Error('無法從 Yahoo 取得有效的 Cookie');
@@ -74,9 +78,12 @@ export class YahooFinanceClient {
           },
         });
 
+        // 呼叫完需要 CD 一下
+        await appHelper.sleep(2000);
+
         if (!crumbRes.ok) {
           throw new Error(`取得 crumb 失敗：HTTP ${crumbRes.status}`);
-        }
+        }        
 
         const crumbText = (await crumbRes.text()).trim();
         if (!crumbText || crumbText.includes('<!DOCTYPE') || crumbText.includes('Too Many Requests')) {
