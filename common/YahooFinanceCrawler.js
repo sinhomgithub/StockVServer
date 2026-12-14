@@ -195,9 +195,9 @@ export class YahooFinaceCrawler {
         this._reportTime = new Date();       // 設定回報時間
         
         // 抓取 StockId 清單        
-        let quotes = [];
+        let resultList = [];
         try{
-            quotes = await this._client.getQuotesBatch(stockIdList);
+            resultList = await this._getQuotesBatch(stockIdList);
         } catch(ex) {
             appHelper.consoleError(`[YahooFinanceCrawler] _runProcess() : call _getQuotesBatch() failed !` + ex.toString(), stockIdList);
         }
@@ -205,7 +205,7 @@ export class YahooFinaceCrawler {
         // 將查詢結果寫回到 cache
         for(let i = 0 ; i < stockIdList.length; i++) {
             let stockId = stockIdList[i];
-            let quote = quotes.find((item) => item.symbol === stockId);
+            let result = resultList.find((item) => item.stockId === stockId);
             let cache = this._cacheList.find((item) => item.stockId === stockId);
                             
             // 如果快取不存在。。。理論上不可能。
@@ -215,7 +215,7 @@ export class YahooFinaceCrawler {
             cache.errorMessage = '';
 
             // 如果沒有撈到結果 (失敗 ?)
-            if(!quote) {
+            if(!result) {
                 cache.previousClosePrice = 0;
                 cache.currentPrice = 0;
                 cache.errorMessage = 'Data not found';
@@ -224,9 +224,9 @@ export class YahooFinaceCrawler {
             }
             else {
                 // 將查到的結果，回寫 Cache
-                cache.stockName = quote.longName;
-                cache.previousClosePrice = quote.prevClose;
-                cache.currentPrice = quote.lastPrice;
+                cache.stockName = result.stockName;
+                cache.previousClosePrice = result.previousClosePrice;
+                cache.currentPrice = result.currentPrice;
 
                 appHelper.consoleLog(`[YahooFinanceCrawler] _runProcess() : 解析完畢 [${stockId}] (${cache.stockName}) ${cache.currentPrice} !`);
             }
@@ -243,6 +243,101 @@ export class YahooFinaceCrawler {
     await appHelper.sleep(100);
     this._runProcess();
   }
+
+
+  async _getQuotesBatch(stockIdList) {
+
+    const userAgentList = [
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:160.0) Gecko/20100101 Firefox/160.0",      
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36 Edg/157.0.0.0"      
+    ];
+    let userAgentIndex = Math.floor(Math.random() * (userAgentList.length+1));
+    let userAgent = userAgentList[userAgentIndex];      
+
+
+    // 取出所有 stockId 的商品行情
+    let resultList = [];
+
+    for(let i = 0; i < stockIdList.length; i++) {
+
+        // 先等待一點時間
+        let delayMs = this._getCD();
+        await appHelper.sleep(delayMs);
+
+        let stockId = stockIdList[i];
+        let encodedStockId = encodeURIComponent(stockId);
+        
+        let url =`https://query1.finance.yahoo.com/v8/finance/chart/${encodedStockId}?range=1d&interval=1d`;
+
+        let result = {
+            stockType: StockType.YahooFinance,
+            stockId: stockId,
+            stockName: '',
+            currentPrice: 0,
+            previousClosePrice: 0,
+            message: ''
+        };
+
+        resultList.push(result);
+
+        try {
+
+            // 取出 YahooFinace 的 JSON
+            let response = await fetch(url, {
+                method: "GET",
+                headers: {
+                    'User-Agent': userAgent,
+                    Accept: 'application/json,text/plain,*/*',
+                    'Accept-Language': 'en-US,en;q=0.9,zh-TW;q=0.8',
+                }
+            });
+
+            
+            if (!response.ok) {
+                appHelper.consoleError(`[YahooFinanceCrawler] _getQuotesBatch() : HTTP 錯誤：${response.status} ${response.statusText}`);            
+                result.message = `[YahooFinanceCrawler] _getQuotesBatch() : HTTP 錯誤：${response.status} ${response.statusText}`;
+                continue;
+            }
+
+            let json = await response.text();
+            let jo = null;
+            try {
+                jo = JSON.parse(json);
+            } catch(joEx) {
+                appHelper.consoleError(`[YahooFinanceCrawler] _getQuotesBatch() : parse json failed !`, json);            
+                result.message = `[YahooFinanceCrawler] _getQuotesBatch() : parse json failed !`;
+                continue;
+            }
+
+            // Parse 出需要的資訊
+            const data = jo;
+            const chartResult = data?.chart?.result?.[0];
+            const meta = chartResult?.meta;
+
+            if (!meta) {
+                const errMsg = data?.chart?.error?.description || '查無資料或回傳格式異常';
+                result.message = errMsg;
+                appHelper.consoleError(errMsg);
+                continue;
+            }
+
+            const lastPrice = meta.regularMarketPrice ?? null;
+            const prevClose = meta.previousClose ?? meta.chartPreviousClose ?? null;
+            const longName = meta.longName ?? null;
+
+            result.currentPrice = lastPrice;
+            result.previousClosePrice = prevClose;
+            result.stockName = longName;            
+        } catch(ex) {            
+            result.message = `[YahooFinanceCrawler] _getQuotesBatch() : parse json failed ! ${ex?.stack || ex}`;
+            appHelper.consoleError('[YahooFinanceCrawler] _getQuotesBatch() : parse json failed !', ex?.stack || ex);
+        }
+    }
+
+    return resultList;
+  }
+
 
 
   // 建立一個 YahooFinanceClient
