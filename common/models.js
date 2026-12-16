@@ -8,7 +8,8 @@ export const StockType = {
   TwStock: 'TwStock',
   StockQ: 'StockQ',
   YahooStock: 'YahooStock',
-  YahooFinance: 'YahooFinance'
+  YahooFinance: 'YahooFinance',
+  TwExchange: 'TwExchange'
 };
 
 /**

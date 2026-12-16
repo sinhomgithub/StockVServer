@@ -6,6 +6,7 @@ import { StockQCrawler } from './StockQCrawler.js';
 import stockqHelper from './stockqHelper.js';
 import { YahooFinaceCrawler } from './YahooFinanceCrawler.js';
 import { YahooStockCrawler } from './YahooStockCrawler.js';
+import { TwExchangeCrawler } from './TwExchangeCrawler.js';
 
 export class StockCrawler {
 
@@ -39,6 +40,7 @@ export class StockCrawler {
     this._stockqCrawler = new StockQCrawler();              // StockQ 的爬蟲
     this._yahoofinanceCrawler = new YahooFinaceCrawler();   // YahooFinance 的爬蟲
     this._yahoostockCrawler = new YahooStockCrawler();      // YahooStock 的爬蟲
+    this._twexchangeCrawler = new TwExchangeCrawler();      // TwExchange 的爬蟲
     
   }
 
@@ -52,6 +54,7 @@ export class StockCrawler {
     //     { stockType: "YahooFinance", stockId: "AAPL"},
     //     { stockType: "YahooStock", stockId: "https://tw.stock.yahoo.com/future/WTX%26"},
     //     { stockType: "YahooStock", stockId: "https://tw.stock.yahoo.com/quote/0050.TW"},
+    //     { stockType: "TwExchange", stockId: "USD/TWD"},
     // ]
     //
     // 返回資料格式:
@@ -61,6 +64,7 @@ export class StockCrawler {
 	//     {stockType:"StockQ", stockId:"美元/台幣", stockName: "", previousClosePrice: 0, currentPrice: 0, timestamp: "", lastTime: null},
 	//     {stockType:"YahooFinance", stockId:"TSM", stockName: "", previousClosePrice: 0, currentPrice: 0, timestamp: "", lastTime: null},
     //     {stockType:"YahooStock", stockId:"https://tw.stock.yahoo.com/quote/0050.TW", stockName: "元大台灣50", previousClosePrice: 0, currentPrice: 0, timestamp: "", lastTime: null},
+    //     {stockType:"TwExchange", stockId:"USD/TWD", stockName: "USD/TWD", previousClosePrice: 0, currentPrice: 0, timestamp: "", lastTime: null},
     // ]
     // ps. timestamp 空值代表 Server 端還沒有取得過這個數據, 如果有數據更新，這個數值會更新
 	// ps. lastTime 代表 Server 端讀取數據的時間，如果為 null 代表還沒有讀取
@@ -72,6 +76,7 @@ export class StockCrawler {
     let stockqRequestList = [];
     let yahoofinanceRequestList = [];
     let yahoostockRequestList = [];
+    let twexchangeRequestList = [];
 
 
     for(var i = 0 ; i < requestList.length; i++) {
@@ -90,6 +95,10 @@ export class StockCrawler {
 
         if(req.stockType == StockType.YahooStock) {
             yahoostockRequestList.push(req);
+        }
+
+        if(req.stockType == StockType.TwExchange) {
+            twexchangeRequestList.push(req);
         }
     }
 
@@ -111,9 +120,14 @@ export class StockCrawler {
         retList.push(...yahoofinanceRetList);
     }
 
-      if(yahoostockRequestList.length > 0) {
+    if(yahoostockRequestList.length > 0) {
         let yahoostockRetList = this._yahoostockCrawler.requestStockList(yahoostockRequestList);
         retList.push(...yahoostockRetList);
+    }
+
+    if(twexchangeRequestList.length > 0) {
+        let twexchangeRetList = this._twexchangeCrawler.requestStockList(twexchangeRequestList);
+        retList.push(...twexchangeRetList);
     }
     
     return retList;
@@ -139,6 +153,10 @@ export class StockCrawler {
         cache = this._yahoostockCrawler.getCache(stockId);
     }
 
+    if(stockType == StockType.TwExchange){
+        cache = this._twexchangeCrawler.getCache(stockId);
+    }
+
     return cache;
   }
   
@@ -149,6 +167,7 @@ export class StockCrawler {
     let stockqRequestList = [];
     let yahoofinanceRequestList = [];
     let yahoostockRequestList = [];
+    let twexchangeRequestList = [];
     for(var i = 0 ; i < requestList.length; i++) {
         var req = requestList[i];
         if(req.stockType == StockType.TwStock) {
@@ -165,6 +184,10 @@ export class StockCrawler {
 
         if(req.stockType == StockType.YahooStock) {
             yahoostockRequestList.push(req);
+        }                
+
+        if(req.stockType == StockType.TwExchange) {
+            twexchangeRequestList.push(req);
         }                
 
     }
@@ -186,9 +209,14 @@ export class StockCrawler {
         retList.push(...yahoofinanceRetList);
     }
 
-     if(yahoostockRequestList.length > 0) {
+    if(yahoostockRequestList.length > 0) {
         let yahoostockRetList = this._yahoostockCrawler.getCacheList(yahoostockRequestList);        
         retList.push(...yahoostockRetList);
+    }
+
+    if(twexchangeRequestList.length > 0) {
+        let twexchangeRetList = this._twexchangeCrawler.getCacheList(twexchangeRequestList);        
+        retList.push(...twexchangeRetList);
     }
     
     return retList;
